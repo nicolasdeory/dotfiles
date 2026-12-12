@@ -46,27 +46,51 @@ ReleaseAll(reason, code) {
     }
 }
 
-; Every 200 ms: if Ctrl/Alt are "down" but nothing is holding them, release them
+; Caps Lock is Control here, so it can never turn on all-caps. This also turns
+; Caps Lock off if it got switched on while the script wasn't running.
+SetCapsLockState "AlwaysOff"
+
+; STUCK-KEY GUARD, every 200 ms.
+; Asks WINDOWS (not this script) which modifiers are down. Other apps that
+; intercept keys (Willow Voice, Raycast, games) can swallow a key-up, leaving
+; Windows thinking Ctrl/Alt/Shift/Win is still held -> every click becomes a
+; Ctrl-click. If a modifier is down in Windows but nothing should be holding it
+; for two checks in a row, release it.
+global stuckSeen := Map()
 SetTimer StuckGuard, 200
 StuckGuard() {
     global cmdTabbing
-    if GetKeyState("RCtrl") && !Cmd() && !GetKeyState("CapsLock", "P") && !GetKeyState("RCtrl", "P") && !cmdTabbing {
-        Log("stuck RCtrl released")
-        Send "{Blind}{RCtrl up}"
-    }
-    if GetKeyState("LCtrl") && !GetKeyState("LCtrl", "P") {
-        Log("stuck LCtrl released")
-        Send "{Blind}{LCtrl up}"
-    }
-    if GetKeyState("LAlt") && !Opt() && !GetKeyState("LAlt", "P") && !cmdTabbing {
-        Log("stuck LAlt released")
-        Send "{Blind}{vkE8}{LAlt up}"
-    }
     if cmdTabbing && !Cmd() {
         Log("stuck Cmd+Tab released")
         cmdTabbing := false
         Send "{Blind}{LAlt up}{RCtrl up}"
     }
+    ; key name, virtual-key code, should it be down right now?
+    CheckKey("LCtrl",  0xA2, GetKeyState("LCtrl", "P"))
+    CheckKey("RCtrl",  0xA3, Cmd() || GetKeyState("CapsLock", "P") || GetKeyState("RCtrl", "P"))
+    CheckKey("LAlt",   0xA4, Opt() || cmdTabbing)
+    CheckKey("RAlt",   0xA5, false)
+    CheckKey("LShift", 0xA0, GetKeyState("LShift", "P"))
+    CheckKey("RShift", 0xA1, GetKeyState("RShift", "P"))
+    CheckKey("LWin",   0x5B, false)
+    CheckKey("RWin",   0x5C, false)
+}
+
+CheckKey(name, vk, expected) {
+    down := DllCall("GetAsyncKeyState", "int", vk, "short") & 0x8000
+    if !down || expected {
+        stuckSeen[name] := 0
+        return
+    }
+    stuckSeen[name] := (stuckSeen.Has(name) ? stuckSeen[name] : 0) + 1
+    if stuckSeen[name] < 2
+        return
+    stuckSeen[name] := 0
+    Log("stuck " name " released")
+    if name ~= "Alt|Win"
+        Send "{Blind}{vkE8}{" name " up}"   ; masked so no menu / Start opens
+    else
+        Send "{Blind}{" name " up}"
 }
 
 ; ---- Physical modifier state (what your fingers are holding) --------------

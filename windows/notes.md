@@ -30,6 +30,11 @@ A running list. Add a line whenever a shortcut or habit sticks, or a gotcha bite
   Raycast repeatedly; now it's "hold Esc 3 s".
 - **Sleep stopped the script**, and a Startup-folder shortcut didn't always relaunch it. A
   scheduled task (at login + every minute, ignore if already running) keeps it alive.
+- **Stuck modifiers (every click became a Ctrl-click)**: other apps that hook the keyboard
+  (Willow, Raycast, games) can swallow a key-up, so Windows keeps Ctrl/Alt/Shift held while
+  the script thinks it's released. The guard now asks Windows itself (GetAsyncKeyState)
+  every 200 ms and releases any modifier nobody is physically holding. Caps Lock is forced
+  off for good (`SetCapsLockState "AlwaysOff"`), since it only ever acts as Control.
 - **Cmd+Q in games is a trap**: Cmd is the Alt key, so Cmd+Q is Alt+F4 and closed
   Fortnite mid-game. Cmd+Q now does nothing in apps from game library folders or any
   full-screen app (browsers excepted). Add a folder to `IsGame()` if a game slips through.
