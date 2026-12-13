@@ -65,14 +65,27 @@ StuckGuard() {
         cmdTabbing := false
         Send "{Blind}{LAlt up}{LCtrl up}"
     }
+    ; This script can MISS a key release: while an admin window (Task Manager,
+    ; admin terminal, installer), the lock screen or a UAC prompt has focus,
+    ; Windows hides keys from it. Then it believes Cmd is still held forever.
+    ; But a key that is really held keeps auto-repeating, so if the keyboard
+    ; has been silent for 3 s (8 s in the Cmd+Tab switcher), nothing is held.
+    if A_TimeIdleKeyboard > (cmdTabbing ? 8000 : 3000) {
+        for key in ["LAlt", "RAlt", "LWin", "RWin", "CapsLock", "LCtrl", "LShift", "RShift"] {
+            if GetKeyState(key, "P") && !stale.Has(key) {
+                stale[key] := true
+                Log("missed release of " key ", treating it as up")
+            }
+        }
+    }
     ; key name, virtual-key code, should it be down right now?
-    CheckKey("LCtrl",  0xA2, Cmd() || GetKeyState("CapsLock", "P") || GetKeyState("LCtrl", "P"))
+    CheckKey("LCtrl",  0xA2, Cmd() || Held("CapsLock") || Held("LCtrl"))
     CheckKey("RCtrl",  0xA3, false)
     CheckKey("F13",    0x7C, GetKeyState("RCtrl", "P"))   ; Willow dictation
     CheckKey("LAlt",   0xA4, Opt() || cmdTabbing)
     CheckKey("RAlt",   0xA5, false)
-    CheckKey("LShift", 0xA0, GetKeyState("LShift", "P"))
-    CheckKey("RShift", 0xA1, GetKeyState("RShift", "P"))
+    CheckKey("LShift", 0xA0, Held("LShift"))
+    CheckKey("RShift", 0xA1, Held("RShift"))
     CheckKey("LWin",   0x5B, false)
     CheckKey("RWin",   0x5C, false)
 }
@@ -95,10 +108,22 @@ CheckKey(name, vk, expected) {
 }
 
 ; ---- Physical modifier state (what your fingers are holding) --------------
-Cmd() => GetKeyState("LAlt", "P") || GetKeyState("RAlt", "P")
-Opt() => GetKeyState("LWin", "P") || GetKeyState("RWin", "P")
-Ctl() => GetKeyState("LCtrl", "P") || GetKeyState("CapsLock", "P")
-Shf() => GetKeyState("Shift", "P")
+; "stale" = keys whose release was missed (see StuckGuard). A key is fresh
+; again the moment it's really pressed (Fresh() in its key-down handler).
+global stale := Map()
+Held(key) => GetKeyState(key, "P") && !stale.Has(key)
+Fresh(keys*) {
+    for k in keys
+        if stale.Has(k)
+            stale.Delete(k)
+}
+Cmd() => Held("LAlt") || Held("RAlt")
+Opt() => Held("LWin") || Held("RWin")
+Ctl() => Held("LCtrl") || Held("CapsLock")
+Shf() => Held("LShift") || Held("RShift")
+~*LCtrl::Fresh("LCtrl")
+~*LShift::Fresh("LShift")
+~*RShift::Fresh("RShift")
 Mods(wantCmd, wantOpt, wantCtl) => (Cmd() ? 1 : 0) = wantCmd && (Opt() ? 1 : 0) = wantOpt && (Ctl() ? 1 : 0) = wantCtl
 
 ; ---- Base remaps -----------------------------------------------------------
@@ -112,7 +137,7 @@ Mods(wantCmd, wantOpt, wantCtl) => (Cmd() ? 1 : 0) = wantCmd && (Opt() ? 1 : 0) 
 *RAlt up::CmdUp()
 
 ; Caps Lock -> Control
-*CapsLock::Send "{Blind}{LCtrl DownR}"
+*CapsLock::Fresh("CapsLock"), Send("{Blind}{LCtrl DownR}")
 *CapsLock up::Send "{Blind}{LCtrl up}"
 
 ; The real left Ctrl key is left alone and acts as Control too.
@@ -137,12 +162,13 @@ global willowHeld := false
 }
 
 ; Option (Win key) -> Alt, without the Start menu or menu-bar flashing
-*LWin::Send "{Blind}{LAlt DownR}"
+*LWin::Fresh("LWin", "RWin"), Send("{Blind}{LAlt DownR}")
 *LWin up::Send "{Blind}{vkE8}{LAlt up}"
-*RWin::Send "{Blind}{LAlt DownR}"
+*RWin::Fresh("LWin", "RWin"), Send("{Blind}{LAlt DownR}")
 *RWin up::Send "{Blind}{vkE8}{LAlt up}"
 
 CmdDown() {
+    Fresh("LAlt", "RAlt")
     if cmdTabbing   ; ignore key auto-repeat while the app switcher is open
         return
     Send "{Blind}{LCtrl DownR}"

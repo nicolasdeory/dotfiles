@@ -38,6 +38,15 @@ A running list. Add a line whenever a shortcut or habit sticks, or a gotcha bite
   the script thinks it's released. The guard now asks Windows itself (GetAsyncKeyState)
   every 200 ms and releases any modifier nobody is physically holding. Caps Lock is forced
   off for good (`SetCapsLockState "AlwaysOff"`), since it only ever acts as Control.
+- **Cmd stuck, the other way round**: the script itself can miss a key release. While an admin
+  window (Task Manager, which Cmd+Option+Esc opens, admin terminals, installers), the lock
+  screen or a UAC prompt has focus, Windows hides keys from it. Let go of Cmd there and the
+  script thinks it's held forever, so the guard keeps Ctrl down too. Fix: a held key keeps
+  auto-repeating, so if the keyboard has been silent for 3 s, the script treats every
+  modifier as released ("missed release of ..." in the log) until it's really pressed again.
+- **Raycast AI Chat** is a separate Raycast window; only the window titled exactly "Raycast" is
+  the launcher. Closing Raycast with Esc while Cmd holds Ctrl sends Ctrl+Esc = Start menu, so
+  Cmd+Space closes it with Raycast's own toggle hotkey.
 - **Cmd+Q in games is a trap**: Cmd is the Alt key, so Cmd+Q is Alt+F4 and closed
   Fortnite mid-game. Cmd+Q now does nothing in apps from game library folders or any
   full-screen app (browsers excepted). Add a folder to `IsGame()` if a game slips through.
