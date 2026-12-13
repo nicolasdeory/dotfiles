@@ -10,6 +10,11 @@ InstallKeybdHook()
 SetWinDelay -1
 SetKeyDelay -1
 A_MenuMaskKey := "vkE8"
+; Held keys auto-repeat ~30x/s and every repeat counts as a hotkey. The default
+; limit (70 per 2 s) pops a "71 hotkeys have been received" dialog and freezes
+; the keyboard, so the limit is set far above anything fingers can produce.
+A_HotkeyInterval := 2000
+A_MaxHotkeysPerInterval := 100000
 A_IconTip := "MacKeys (Mac keys + Rectangle)"
 ; Per-monitor DPI awareness so window math is right on mixed-DPI monitors
 DllCall("SetThreadDpiAwarenessContext", "ptr", -4, "ptr")
