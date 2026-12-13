@@ -416,14 +416,15 @@ IsGame() {
 ; Fallback: if Raycast doesn't appear within 150 ms, open the raycast:// link
 ; (slower, ~0.5 s). Pressing Cmd+Space again while it's open closes it.
 ToggleRaycast() {
-    if RaycastVisible() {
-        Send "{Esc}"
-        return
-    }
+    ; Raycast's hotkey toggles it, so the same keys open and close it.
+    ; (Closing with Esc doesn't work: Cmd is holding Ctrl, and Ctrl+Esc opens Start.)
+    wasOpen := RaycastVisible()
     t0 := A_TickCount
     Send "{Blind}{LCtrl down}{RShift down}{Space}{RShift up}"
     if !Cmd()
         Send "{Blind}{LCtrl up}"
+    if wasOpen
+        return
     while A_TickCount - t0 < 300 {
         if RaycastVisible() {
             Log("raycast hotkey " (A_TickCount - t0) " ms")
