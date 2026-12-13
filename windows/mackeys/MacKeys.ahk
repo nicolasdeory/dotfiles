@@ -33,7 +33,7 @@ LogError(e, mode) {
 ; Always let go of every modifier when the script stops
 OnExit(ReleaseAll)
 ReleaseAll(reason, code) {
-    Send "{Blind}{LCtrl up}{RCtrl up}{LAlt up}{RAlt up}{LWin up}{RWin up}{LShift up}{RShift up}"
+    Send "{Blind}{LCtrl up}{RCtrl up}{LAlt up}{RAlt up}{LWin up}{RWin up}{LShift up}{RShift up}{F13 up}"
     Log("=== exited (" reason ", code " code ") ===")
 }
 
@@ -63,11 +63,12 @@ StuckGuard() {
     if cmdTabbing && !Cmd() {
         Log("stuck Cmd+Tab released")
         cmdTabbing := false
-        Send "{Blind}{LAlt up}{RCtrl up}"
+        Send "{Blind}{LAlt up}{LCtrl up}"
     }
     ; key name, virtual-key code, should it be down right now?
-    CheckKey("LCtrl",  0xA2, GetKeyState("LCtrl", "P"))
-    CheckKey("RCtrl",  0xA3, Cmd() || GetKeyState("CapsLock", "P") || GetKeyState("RCtrl", "P"))
+    CheckKey("LCtrl",  0xA2, Cmd() || GetKeyState("CapsLock", "P") || GetKeyState("LCtrl", "P"))
+    CheckKey("RCtrl",  0xA3, false)
+    CheckKey("F13",    0x7C, GetKeyState("RCtrl", "P"))   ; Willow dictation
     CheckKey("LAlt",   0xA4, Opt() || cmdTabbing)
     CheckKey("RAlt",   0xA5, false)
     CheckKey("LShift", 0xA0, GetKeyState("LShift", "P"))
@@ -96,13 +97,13 @@ CheckKey(name, vk, expected) {
 ; ---- Physical modifier state (what your fingers are holding) --------------
 Cmd() => GetKeyState("LAlt", "P") || GetKeyState("RAlt", "P")
 Opt() => GetKeyState("LWin", "P") || GetKeyState("RWin", "P")
-Ctl() => GetKeyState("LCtrl", "P") || GetKeyState("RCtrl", "P") || GetKeyState("CapsLock", "P")
+Ctl() => GetKeyState("LCtrl", "P") || GetKeyState("CapsLock", "P")
 Shf() => GetKeyState("Shift", "P")
 Mods(wantCmd, wantOpt, wantCtl) => (Cmd() ? 1 : 0) = wantCmd && (Opt() ? 1 : 0) = wantOpt && (Ctl() ? 1 : 0) = wantCtl
 
 ; ---- Base remaps -----------------------------------------------------------
-; Cmd and Caps Lock both send RIGHT Ctrl. Apps treat it as normal Ctrl, but
-; Willow Voice listens for LEFT Ctrl, so these keys never trigger it by accident.
+; Cmd and Caps Lock both send LEFT Ctrl. The RIGHT Ctrl key is never sent or
+; remapped by this script: it belongs to Willow Voice (hold it to dictate).
 
 ; Command (Alt key) -> Ctrl, so Cmd+C/V/X/Z/A/S/T/W/F/L/R/N... all just work
 *LAlt::CmdDown()
@@ -111,11 +112,19 @@ Mods(wantCmd, wantOpt, wantCtl) => (Cmd() ? 1 : 0) = wantCmd && (Opt() ? 1 : 0) 
 *RAlt up::CmdUp()
 
 ; Caps Lock -> Control
-*CapsLock::Send "{Blind}{RCtrl DownR}"
-*CapsLock up::Send "{Blind}{RCtrl up}"
+*CapsLock::Send "{Blind}{LCtrl DownR}"
+*CapsLock up::Send "{Blind}{LCtrl up}"
 
-; The real Ctrl key is left alone: real Ctrl + Option = Willow Voice
-; (Willow sees Left Ctrl + Left Alt and handles hold / double-tap itself).
+; The real left Ctrl key is left alone and acts as Control too.
+
+; Right Ctrl -> F13 = Willow Voice dictation (hold to talk). Willow refuses a
+; lone modifier as a hotkey, so its Dictation Hotkey is set to F13 (a key no
+; keyboard has) and Right Ctrl just holds F13. Right Ctrl is no longer a Ctrl.
+*RCtrl:: {
+    if !GetKeyState("F13")
+        Send "{Blind}{F13 down}"
+}
+*RCtrl up::Send "{Blind}{F13 up}"
 
 ; Option (Win key) -> Alt, without the Start menu or menu-bar flashing
 *LWin::Send "{Blind}{LAlt DownR}"
@@ -126,7 +135,7 @@ Mods(wantCmd, wantOpt, wantCtl) => (Cmd() ? 1 : 0) = wantCmd && (Opt() ? 1 : 0) 
 CmdDown() {
     if cmdTabbing   ; ignore key auto-repeat while the app switcher is open
         return
-    Send "{Blind}{RCtrl DownR}"
+    Send "{Blind}{LCtrl DownR}"
 }
 
 CmdUp() {
@@ -135,13 +144,13 @@ CmdUp() {
         cmdTabbing := false
         Send "{Blind}{LAlt up}"
     }
-    Send "{Blind}{RCtrl up}"
+    Send "{Blind}{LCtrl up}"
 }
 
 ; Cmd+Tab -> Alt+Tab that stays open while Cmd is held (Shift = reverse)
 CmdTab() {
     global cmdTabbing := true
-    Send "{Blind}{RCtrl up}{LAlt down}{Tab}"
+    Send "{Blind}{LCtrl up}{LAlt down}{Tab}"
 }
 
 
@@ -353,8 +362,8 @@ MoveDisplay(dir) {
         snapState.Delete(hwnd)
 }
 
-; Windows shortcuts are sent with the RIGHT Win key: Willow Voice listens for
-; Left Win + Left Shift / Left Ctrl, so these never trigger dictation.
+; Windows shortcuts are sent with the RIGHT Win key: Willow Voice's command
+; mode listens for Left Win + Left Shift, so these never trigger it.
 WinSend(keys) {
     Send "{RWin down}" keys "{RWin up}"
 }
@@ -392,8 +401,8 @@ IsGame() {
 }
 
 ; Fast path: press Raycast's own hotkey, Ctrl+Shift+Space (set that in
-; Raycast Settings > General > Raycast Hotkey). Sent with RIGHT-side modifiers
-; so Willow Voice never sees it.
+; Raycast Settings > General > Raycast Hotkey). Uses LEFT Ctrl, never Right
+; Ctrl, so Willow Voice never sees it.
 ; Fallback: if Raycast doesn't appear within 150 ms, open the raycast:// link
 ; (slower, ~0.5 s). Pressing Cmd+Space again while it's open closes it.
 ToggleRaycast() {
@@ -402,9 +411,9 @@ ToggleRaycast() {
         return
     }
     t0 := A_TickCount
-    Send "{Blind}{RCtrl down}{RShift down}{Space}{RShift up}"
+    Send "{Blind}{LCtrl down}{RShift down}{Space}{RShift up}"
     if !Cmd()
-        Send "{Blind}{RCtrl up}"
+        Send "{Blind}{LCtrl up}"
     while A_TickCount - t0 < 300 {
         if RaycastVisible() {
             Log("raycast hotkey " (A_TickCount - t0) " ms")

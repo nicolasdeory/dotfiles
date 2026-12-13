@@ -24,7 +24,8 @@ Keyboard: Keychron in **Windows** mode. The bottom-left row maps like a Mac:
 | Alt (next to Space) | **Cmd** |
 | Win | **Option** |
 | Caps Lock | **Control** (for every Control shortcut below) |
-| Ctrl (bottom-left) | Plain Ctrl. With Option it starts Willow Voice dictation |
+| Ctrl (bottom-left) | Plain Ctrl |
+| Right Ctrl | **Willow Voice dictation** (hold to talk). Sent as F13, not Ctrl |
 
 ### Command
 

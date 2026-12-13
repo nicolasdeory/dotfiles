@@ -52,7 +52,8 @@ Finish by hand (these apps keep their settings where a script can't reach):
   2. Raycast > Settings > General > Raycast Hotkey = Ctrl+Shift+Space
      (pause MacKeys first: tray icon > Suspend Hotkeys; resume after).
   3. PowerToys > Keyboard Manager: no Caps Lock remap (MacKeys handles it).
-  4. Willow Voice: keep its Ctrl+Alt shortcut (real Ctrl + Option starts dictation).
+  4. Willow Voice > Settings > Shortcuts > Dictation Hotkey = F13
+     (click edit, then run: Send "{F13}" from an AutoHotkey script). Right Ctrl sends F13.
 
 See windows/README.md for the full key map.
 "@ -ForegroundColor Green

@@ -7,16 +7,19 @@ A running list. Add a line whenever a shortcut or habit sticks, or a gotcha bite
 - Mac muscle memory everywhere: Cmd for app shortcuts, Option for words, Control for system stuff.
 - Window tiling from the keyboard, Rectangle-style (Control + Option + arrows/letters).
 - Launcher on Cmd+Space: Raycast.
-- Dictation on Control + Option (Willow Voice).
+- Dictation on Right Control, hold to talk (Willow Voice).
 - Two keyboard layouts, English (US) and Spanish (Spain), switched with Control + Space.
 
 ## Gotchas (Windows)
 
-- **Willow Voice grabs left-side modifier combos**: Left Ctrl + Left Alt, Left Ctrl + Left Win,
-  Left Win + Left Shift. So the script sends **right-side** Ctrl/Win for everything it fakes
-  (Cmd and Caps Lock become *Right* Ctrl). Real left Ctrl + Option is left untouched so Willow
-  handles hold-to-talk and double-tap-to-lock itself. Faking Willow's shortcut from the script
-  caused a double press, which Willow read as "lock".
+- **Willow Voice won't take a lone modifier** (like Right Ctrl) as its hotkey: "a single-modifier
+  shortcut would trigger every time you press that key". So Willow's Dictation Hotkey is **F13**
+  (no keyboard has it) and the script turns Right Ctrl into F13. Right Ctrl is no longer a Ctrl.
+  Cmd and Caps Lock send *Left* Ctrl, and Windows shortcuts the script fakes use *Right* Win,
+  because Willow's Scribe mode listens for Left Win + Left Shift.
+- **Willow rewrites its own settings file on start** (`%APPDATA%\willow-voice\electron-app-data.json`),
+  so editing the file does nothing. Change hotkeys in Willow > Settings > Shortcuts > Change.
+  To record F13 there, run `Send "{F13}"` from a throwaway AutoHotkey script while it waits for keys.
 - **Raycast** can't be opened fast by the `raycast://` link (~500 ms). Its own hotkey
   (Ctrl+Shift+Space) opens it in ~15 ms, so Cmd+Space presses that. Raycast's
   "Replace Start Menu" option swallows Win-key shortcuts, so the script avoids the Win key
