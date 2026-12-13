@@ -438,7 +438,9 @@ ToggleRaycast() {
 RaycastVisible() {
     for h in WinGetList("ahk_exe Raycast.exe") {
         WinGetPos , , &w, &h2, h
-        if w > 200 && h2 > 100 && WinGetTitle(h) != "Raycast Settings"
+        ; The launcher is the window titled exactly "Raycast" (2x2 px when
+        ; hidden). Others (AI Chat, Settings) can stay open and must not count.
+        if w > 200 && h2 > 100 && WinGetTitle(h) == "Raycast"
             return true
     }
     return false
