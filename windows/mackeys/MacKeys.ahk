@@ -120,11 +120,21 @@ Mods(wantCmd, wantOpt, wantCtl) => (Cmd() ? 1 : 0) = wantCmd && (Opt() ? 1 : 0) 
 ; Right Ctrl -> F13 = Willow Voice dictation (hold to talk). Willow refuses a
 ; lone modifier as a hotkey, so its Dictation Hotkey is set to F13 (a key no
 ; keyboard has) and Right Ctrl just holds F13. Right Ctrl is no longer a Ctrl.
+; Holding a key makes Windows repeat the press; only the first one is sent, or
+; Willow reads the repeats as a double-tap and locks dictation on.
+global willowHeld := false
 *RCtrl:: {
-    if !GetKeyState("F13")
-        Send "{Blind}{F13 down}"
+    global willowHeld
+    if willowHeld
+        return
+    willowHeld := true
+    Send "{Blind}{F13 down}"
 }
-*RCtrl up::Send "{Blind}{F13 up}"
+*RCtrl up:: {
+    global willowHeld
+    willowHeld := false
+    Send "{Blind}{F13 up}"
+}
 
 ; Option (Win key) -> Alt, without the Start menu or menu-bar flashing
 *LWin::Send "{Blind}{LAlt DownR}"
